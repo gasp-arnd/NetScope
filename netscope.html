@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NetScope</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f7f6f3;
+    --surface: #ffffff;
+    --border: #e8e6e0;
+    --border-strong: #d0cdc5;
+    --text: #1a1917;
+    --text-2: #6b6860;
+    --text-3: #9c9a94;
+    --accent-soft: #f0ede8;
+    --green: #1a7a4a;
+    --green-bg: #edf7f2;
+    --red: #b83232;
+    --red-bg: #fdf0f0;
+    --yellow: #7a5c1a;
+    --yellow-bg: #fdf8ed;
+    --blue: #1a4a7a;
+    --blue-bg: #edf2f7;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.04);
+    --shadow-lg: 0 2px 8px rgba(0,0,0,0.08), 0 12px 40px rgba(0,0,0,0.06);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .app {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    min-height: 100vh;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 28px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+
+  .brand {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--text);
+    letter-spacing: -0.5px;
+    margin-bottom: 20px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .brand-dot {
+    width: 8px; height: 8px;
+    background: var(--text);
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .brand-credit {
+    font-size: 10px;
+    color: var(--text-3);
+    font-family: 'DM Mono', monospace;
+    font-weight: 300;
+    letter-spacing: 0;
+    margin-top: 2px;
+  }
+
+  .nav-label {
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--text-3);
+    text-transform: uppercase;
+    margin: 12px 0 4px 10px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 9px 12px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    color: var(--text-2);
+    font-size: 13px;
+    transition: all 0.15s;
+    border: 1px solid transparent;
+    user-select: none;
+  }
+
+  .nav-item:hover { background: var(--accent-soft); color: var(--text); }
+  .nav-item.active { background: var(--text); color: #fff; }
+  .nav-item svg { width: 14px; height: 14px; flex-shrink: 0; opacity: 0.7; }
+  .nav-item.active svg { opacity: 1; }
+
+  .history-section {
+    margin-top: auto;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+
+  .history-item {
+    padding: 7px 12px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--text-2);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: all 0.15s;
+  }
+
+  .history-item:hover { background: var(--accent-soft); color: var(--text); }
+
+  /* Main */
+  .main { padding: 36px 40px; max-width: 900px; }
+
+  .page { display: none; }
+  .page.active { display: block; }
+
+  .page-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 4px;
+    letter-spacing: -0.5px;
+  }
+
+  .page-desc { color: var(--text-2); font-size: 13px; margin-bottom: 28px; }
+
+  /* Search */
+  .search-row { display: flex; gap: 8px; margin-bottom: 28px; }
+
+  .input-wrap { flex: 1; position: relative; }
+
+  .input-wrap svg {
+    position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
+    color: var(--text-3); width: 14px; height: 14px; pointer-events: none;
+  }
+
+  input[type="text"] {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    padding: 11px 14px 11px 38px;
+    outline: none;
+    transition: all 0.15s;
+    box-shadow: var(--shadow);
+  }
+
+  input[type="text"]:focus {
+    border-color: var(--text);
+    box-shadow: 0 0 0 3px rgba(26,25,23,0.08), var(--shadow);
+  }
+
+  input[type="text"]::placeholder { color: var(--text-3); }
+
+  .btn {
+    background: var(--text); border: none; border-radius: var(--radius-sm);
+    color: #fff; font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 600;
+    padding: 11px 18px; cursor: pointer; transition: all 0.15s; white-space: nowrap;
+    box-shadow: var(--shadow); letter-spacing: 0.2px;
+  }
+
+  .btn:hover { background: #333; transform: translateY(-1px); box-shadow: var(--shadow-lg); }
+  .btn:active { transform: translateY(0); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  .btn-outline {
+    background: var(--surface); color: var(--text);
+    border: 1px solid var(--border-strong);
+  }
+
+  .btn-outline:hover { background: var(--accent-soft); }
+
+  /* Progress */
+  .progress-wrap {
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow);
+  }
+
+  .progress-wrap.active { display: block; }
+
+  .progress-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 16px;
+    color: var(--text);
+  }
+
+  .progress-steps { display: flex; flex-direction: column; gap: 8px; }
+
+  .progress-step {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--text-3);
+    transition: all 0.2s;
+  }
+
+  .progress-step.done { color: var(--green); }
+  .progress-step.active { color: var(--text); }
+  .progress-step.error { color: var(--red); }
+
+  .step-icon {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    border: 1.5px solid currentColor;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-size: 10px;
+  }
+
+  .progress-step.active .step-icon {
+    border-color: var(--text);
+    animation: pulse 1s infinite;
+  }
+
+  @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
+
+  .error-box {
+    display: none; align-items: center; gap: 10px;
+    padding: 13px 16px;
+    background: var(--red-bg); border: 1px solid #f0c0c0;
+    border-radius: var(--radius-sm);
+    color: var(--red); font-size: 13px; margin-bottom: 20px;
+  }
+
+  .error-box.active { display: flex; }
+
+  /* Results */
+  .results { animation: fadeUp 0.3s ease; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* IP Hero */
+  .ip-hero {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px 26px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    box-shadow: var(--shadow);
+    flex-wrap: wrap;
+  }
+
+  .ip-hero-left { display: flex; align-items: center; gap: 14px; }
+  .ip-flag { font-size: 34px; line-height: 1; }
+
+  .ip-address {
+    font-family: 'Syne', sans-serif;
+    font-size: 24px; font-weight: 700;
+    letter-spacing: -0.5px; color: var(--text);
+  }
+
+  .ip-location { color: var(--text-2); font-size: 13px; margin-top: 1px; }
+
+  .badge-row { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  .badge {
+    padding: 4px 10px; border-radius: 100px;
+    font-size: 11px; font-weight: 500; letter-spacing: 0.3px; border: 1px solid;
+  }
+
+  .badge-green { background: var(--green-bg); color: var(--green); border-color: #b3dfcb; }
+  .badge-red { background: var(--red-bg); color: var(--red); border-color: #f0c0c0; }
+  .badge-yellow { background: var(--yellow-bg); color: var(--yellow); border-color: #f0dba0; }
+  .badge-blue { background: var(--blue-bg); color: var(--blue); border-color: #b0c8e8; }
+  .badge-gray { background: var(--accent-soft); color: var(--text-2); border-color: var(--border-strong); }
+
+  /* Grid */
+  .sections-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+
+  .section-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    box-shadow: var(--shadow);
+  }
+
+  .section-card.full { grid-column: 1 / -1; }
+
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 11px; font-weight: 600;
+    letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--text-3); margin-bottom: 14px;
+    display: flex; align-items: center; gap: 7px;
+  }
+
+  .section-title svg { width: 13px; height: 13px; color: var(--text-2); }
+
+  .info-row {
+    display: flex; justify-content: space-between;
+    align-items: flex-start; gap: 12px;
+    padding: 8px 0; border-bottom: 1px solid var(--border);
+  }
+
+  .info-row:last-child { border-bottom: none; padding-bottom: 0; }
+
+  .info-key { color: var(--text-3); font-size: 11px; flex-shrink: 0; min-width: 110px; }
+  .info-val { color: var(--text); font-size: 11px; text-align: right; word-break: break-all; }
+  .info-val.mono { font-family: 'DM Mono', monospace; }
+
+  /* Threat meter */
+  .threat-meter { margin-top: 10px; }
+  .threat-bar-bg { height: 5px; background: var(--border); border-radius: 100px; overflow: hidden; margin-bottom: 5px; }
+  .threat-bar-fill { height: 100%; border-radius: 100px; transition: width 1s ease; }
+  .threat-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-3); }
+
+  /* Ports */
+  .ports-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+
+  .port-tag {
+    padding: 3px 9px; border-radius: 4px;
+    font-size: 11px; font-family: 'DM Mono', monospace;
+    background: var(--blue-bg); color: var(--blue);
+    border: 1px solid #b0c8e8;
+  }
+
+  .port-tag.danger { background: var(--red-bg); color: var(--red); border-color: #f0c0c0; }
+
+  /* CVE */
+  .cve-list { display: flex; flex-direction: column; gap: 5px; margin-top: 4px; }
+
+  .cve-item {
+    padding: 5px 10px; border-radius: 5px;
+    font-size: 11px; background: var(--red-bg);
+    color: var(--red); border: 1px solid #f0c0c0;
+    display: flex; justify-content: space-between;
+    align-items: center;
+  }
+
+  /* Blacklist */
+  .bl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 6px; margin-top: 4px; }
+
+  .bl-item {
+    padding: 5px 10px; border-radius: 5px;
+    font-size: 11px; display: flex; align-items: center; gap: 6px;
+    border: 1px solid var(--border);
+  }
+
+  .bl-item.clean { background: var(--green-bg); color: var(--green); border-color: #b3dfcb; }
+  .bl-item.listed { background: var(--red-bg); color: var(--red); border-color: #f0c0c0; }
+  .bl-item.unknown { background: var(--accent-soft); color: var(--text-3); }
+
+  /* VT */
+  .vt-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 4px; }
+
+  .vt-stat {
+    text-align: center; padding: 10px 6px;
+    border-radius: var(--radius-sm); border: 1px solid var(--border);
+    background: var(--bg);
+  }
+
+  .vt-stat-num {
+    font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700;
+    line-height: 1;
+  }
+
+  .vt-stat-label { font-size: 10px; color: var(--text-3); margin-top: 4px; letter-spacing: 0.5px; }
+
+  /* WHOIS */
+  .whois-section { font-size: 11px; }
+
+  /* Map */
+  .map-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    color: var(--blue); background: var(--blue-bg);
+    border: 1px solid #b0c8e8; padding: 5px 11px;
+    border-radius: 100px; font-size: 11px;
+    text-decoration: none; transition: all 0.15s; margin-top: 10px;
+  }
+
+  .map-btn:hover { background: #d8e8f5; }
+  .map-btn svg { width: 10px; height: 10px; }
+
+  /* Raw */
+  .raw-toggle-btn {
+    width: 100%; background: none; border: none;
+    color: var(--text-3); font-family: 'DM Mono', monospace;
+    font-size: 12px; cursor: pointer; text-align: left;
+    padding: 13px 20px; display: flex;
+    justify-content: space-between; align-items: center; transition: all 0.15s;
+  }
+
+  .raw-toggle-btn:hover { color: var(--text); background: none; transform: none; box-shadow: none; }
+
+  .raw-json {
+    display: none; padding: 14px 20px;
+    border-top: 1px solid var(--border);
+    font-size: 11px; color: var(--text-2);
+    white-space: pre-wrap; word-break: break-all;
+    max-height: 260px; overflow-y: auto;
+    line-height: 1.8; background: var(--bg);
+    border-radius: 0 0 var(--radius) var(--radius);
+  }
+
+  .raw-json.open { display: block; }
+
+  .export-row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+  /* Abuse */
+  .abuse-score-wrap {
+    display: flex; align-items: center; gap: 14px; margin-top: 6px;
+  }
+
+  .abuse-score-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 36px; font-weight: 800; line-height: 1;
+  }
+
+  .abuse-score-label { font-size: 11px; color: var(--text-3); }
+
+  /* About */
+  .about-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+  .about-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow);
+  }
+
+  .about-card h3 {
+    font-family: 'Syne', sans-serif; font-size: 14px;
+    font-weight: 700; margin-bottom: 6px; color: var(--text);
+  }
+
+  .about-card p { font-size: 12px; color: var(--text-2); line-height: 1.7; }
+
+  .about-card .tag {
+    display: inline-block; background: var(--accent-soft);
+    color: var(--text-2); border: 1px solid var(--border);
+    padding: 2px 7px; border-radius: 4px; font-size: 10px;
+    margin-top: 8px; letter-spacing: 0.5px;
+  }
+
+  /* Footer credit */
+  .credit {
+    text-align: center;
+    padding: 32px 0 8px;
+    font-size: 11px;
+    color: var(--text-3);
+    letter-spacing: 0.5px;
+  }
+
+  .credit a { color: var(--text-2); text-decoration: none; }
+  .credit a:hover { color: var(--text); }
+
+  @media (max-width: 768px) {
+    .app { grid-template-columns: 1fr; }
+    .sidebar { position: static; height: auto; flex-direction: row; flex-wrap: wrap; padding: 14px; }
+    .brand { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+    .history-section { display: none; }
+    .main { padding: 18px 14px; }
+    .sections-grid { grid-template-columns: 1fr; }
+    .about-grid { grid-template-columns: 1fr; }
+    .ip-hero { flex-direction: column; align-items: flex-start; }
+    .vt-stats { grid-template-columns: repeat(2,1fr); }
+  }
+
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-dot"></div>
+      <div>
+        NetScope
+        <div class="brand-credit">by <a href="https://haunt.gg/gasp" target="_blank" style="color:var(--text-3);text-decoration:none">haunt.gg/gasp</a></div>
+      </div>
+    </div>
+
+    <div class="nav-label">Tools</div>
+    <div class="nav-item active" onclick="switchPage('lookup', this)">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      IP Lookup
+    </div>
+    <div class="nav-item" onclick="switchPage('about', this)">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+      About
+    </div>
+
+    <div class="history-section">
+      <div class="nav-label">Recent</div>
+      <div id="historyList"></div>
+      <div id="emptyHistory" style="font-size:11px;color:var(--text-3);padding:6px 12px;">No recent lookups</div>
+    </div>
+  </aside>
+
+  <main class="main">
+
+    <!-- Lookup Page -->
+    <div class="page active" id="page-lookup">
+      <div class="page-title">IP Lookup</div>
+      <div class="page-desc">Enter any IPv4 or IPv6 address for full intelligence analysis.</div>
+
+      <div class="search-row">
+        <div class="input-wrap">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          <input type="text" id="ipInput" placeholder="e.g. 8.8.8.8 or 2606:4700:4700::1111" autocomplete="off" spellcheck="false"/>
+        </div>
+        <button class="btn btn-outline" onclick="fetchMyIp()">My IP</button>
+        <button class="btn" onclick="lookup()" id="searchBtn">Lookup</button>
+      </div>
+
+      <div class="progress-wrap" id="progressWrap">
+        <div class="progress-title">Gathering intelligence...</div>
+        <div class="progress-steps" id="progressSteps"></div>
+      </div>
+
+      <div class="error-box" id="errorBox">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span id="errorMsg"></span>
+      </div>
+
+      <div id="results"></div>
+    </div>
+
+    <!-- About Page -->
+    <div class="page" id="page-about">
+      <div class="page-title">About</div>
+      <div class="page-desc">NetScope aggregates data from 6 sources for comprehensive IP intelligence.</div>
+
+      <div class="about-grid">
+        <div class="about-card">
+          <h3>ipapi.co + ip-api.com</h3>
+          <p>Geolocation, ISP, ASN, timezone, currency, language, proxy and VPN detection.</p>
+          <span class="tag">Free · No key</span>
+        </div>
+        <div class="about-card">
+          <h3>Shodan</h3>
+          <p>Open ports, running services, known CVEs and vulnerabilities linked to this IP.</p>
+          <span class="tag">API key required</span>
+        </div>
+        <div class="about-card">
+          <h3>VirusTotal</h3>
+          <p>Reputation across 90+ security vendors. Detections, harmless votes, community score.</p>
+          <span class="tag">API key required</span>
+        </div>
+        <div class="about-card">
+          <h3>AbuseIPDB</h3>
+          <p>Crowdsourced abuse reports — spam, DDoS, brute force, port scan history.</p>
+          <span class="tag">API key required</span>
+        </div>
+        <div class="about-card">
+          <h3>RDAP / WHOIS</h3>
+          <p>Official IP registration data: RIR, allocation date, org name, abuse contact.</p>
+          <span class="tag">Free · No key</span>
+        </div>
+        <div class="about-card">
+          <h3>Ethics</h3>
+          <p>All data is publicly available. No information is stored. Educational and research use only.</p>
+          <span class="tag">Educational Use</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="credit">Made by <a href="https://haunt.gg/gasp" target="_blank">haunt.gg/gasp</a></div>
+  </main>
+</div>
+
+<script>
+// ── Keys ─────────────────────────────────────────────────────
+const SHODAN_KEY   = '9ttvy5GFYUwV7Xxsf2mRFCOt18z3zaum';
+const VT_KEY       = '39484a0b4bd5b9d4fccccc70ffb36c939fb914be23327772589aed7971e14d02';
+const ABUSEIPDB_KEY = '5ae9f925992911c3d75b39c4a74ef3b99ccacd2f0bfa98b8c995fcdde94e6d80dab906267a29c1b9';
+
+// ── Navigation ────────────────────────────────────────────────
+function switchPage(id, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  el.classList.add('active');
+}
+
+// ── History ───────────────────────────────────────────────────
+let hist = [];
+try { hist = JSON.parse(localStorage.getItem('ns_hist') || '[]'); } catch {}
+
+function saveHistory(ip, f) {
+  hist = hist.filter(h => h.ip !== ip);
+  hist.unshift({ ip, f });
+  if (hist.length > 6) hist = hist.slice(0, 6);
+  try { localStorage.setItem('ns_hist', JSON.stringify(hist)); } catch {}
+  renderHistory();
+}
+
+function renderHistory() {
+  const list = document.getElementById('historyList');
+  const empty = document.getElementById('emptyHistory');
+  if (!hist.length) { list.innerHTML = ''; empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+  list.innerHTML = hist.map(h => `
+    <div class="history-item" onclick="lookupIp('${h.ip}')">
+      <span style="font-family:'DM Mono',monospace;font-size:12px">${h.ip}</span>
+      <span style="font-size:14px">${h.f || ''}</span>
+    </div>
+  `).join('');
+}
+
+renderHistory();
+
+// ── Progress steps ────────────────────────────────────────────
+const STEPS = [
+  { id: 'geo',     label: 'Geolocation (ipapi.co + ip-api.com)' },
+  { id: 'shodan',  label: 'Port scan & CVEs (Shodan)' },
+  { id: 'vt',      label: 'Reputation (VirusTotal)' },
+  { id: 'abuse',   label: 'Abuse history (AbuseIPDB)' },
+  { id: 'rdap',    label: 'WHOIS / RDAP registration' },
+  { id: 'ipwho',   label: 'Supplemental data (ipwho.is)' },
+];
+
+function initProgress() {
+  const wrap = document.getElementById('progressWrap');
+  const steps = document.getElementById('progressSteps');
+  wrap.classList.add('active');
+  steps.innerHTML = STEPS.map(s => `
+    <div class="progress-step" id="step-${s.id}">
+      <div class="step-icon">○</div>
+      <span>${s.label}</span>
+    </div>
+  `).join('');
+}
+
+function setStep(id, state) {
+  const el = document.getElementById('step-' + id);
+  if (!el) return;
+  el.className = 'progress-step ' + state;
+  const icons = { active: '●', done: '✓', error: '✕' };
+  el.querySelector('.step-icon').textContent = icons[state] || '○';
+}
+
+function hideProgress() {
+  document.getElementById('progressWrap').classList.remove('active');
+}
+
+// ── Helpers ───────────────────────────────────────────────────
+const v = (val, fb = '—') => (val !== null && val !== undefined && val !== '' && val !== false && val !== 0) ? val : fb;
+
+function flag(cc) {
+  if (!cc || cc.length !== 2) return '';
+  return String.fromCodePoint(...[...cc.toUpperCase()].map(c => 0x1F1E6 + c.charCodeAt(0) - 65));
+}
+
+function showError(msg) {
+  document.getElementById('errorMsg').textContent = msg;
+  document.getElementById('errorBox').classList.add('active');
+  document.getElementById('results').innerHTML = '';
+  hideProgress();
+}
+
+function hideError() {
+  document.getElementById('errorBox').classList.remove('active');
+}
+
+// ── My IP ─────────────────────────────────────────────────────
+async function fetchMyIp() {
+  try {
+    const r = await fetch('https://api.ipify.org?format=json');
+    const d = await r.json();
+    document.getElementById('ipInput').value = d.ip;
+    lookup();
+  } catch { showError('Could not detect your IP.'); }
+}
+
+// ── Entry ─────────────────────────────────────────────────────
+document.getElementById('ipInput').addEventListener('keydown', e => { if (e.key === 'Enter') lookup(); });
+
+function lookupIp(ip) {
+  document.getElementById('ipInput').value = ip;
+  document.querySelectorAll('.nav-item').forEach((n,i) => n.classList.toggle('active', i === 0));
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-lookup').classList.add('active');
+  lookup();
+}
+
+// ── Safe fetch ────────────────────────────────────────────────
+async function safeFetch(url, opts) {
+  try {
+    const r = await fetch(url, opts);
+    return await r.json();
+  } catch { return null; }
+}
+
+// ── Main lookup ───────────────────────────────────────────────
+async function lookup() {
+  const ip = document.getElementById('ipInput').value.trim();
+  if (!ip) { showError('Please enter an IP address.'); return; }
+
+  hideError();
+  document.getElementById('results').innerHTML = '';
+  document.getElementById('searchBtn').disabled = true;
+  initProgress();
+
+  // Step 1: Geo
+  setStep('geo', 'active');
+  const [geoA, geoB] = await Promise.all([
+    safeFetch(`https://ipapi.co/${ip}/json/`),
+    safeFetch(`http://ip-api.com/json/${ip}?fields=status,message,country,countryCode,region,regionName,city,zip,lat,lon,timezone,isp,org,as,asname,reverse,mobile,proxy,hosting,query`)
+  ]);
+  if (geoA?.error && geoB?.status !== 'success') {
+    setStep('geo', 'error');
+    showError(geoA?.reason || 'Invalid IP address.');
+    document.getElementById('searchBtn').disabled = false;
+    return;
+  }
+  setStep('geo', 'done');
+
+  // Step 2: Shodan
+  setStep('shodan', 'active');
+  const [shodanHost, shodanInternetDB] = await Promise.all([
+    safeFetch(`https://api.shodan.io/shodan/host/${ip}?key=${SHODAN_KEY}`),
+    safeFetch(`https://internetdb.shodan.io/${ip}`)
+  ]);
+  setStep('shodan', shodanHost || shodanInternetDB ? 'done' : 'error');
+
+  // Step 3: VirusTotal
+  setStep('vt', 'active');
+  const vtData = await safeFetch(`https://www.virustotal.com/api/v3/ip_addresses/${ip}`, {
+    headers: { 'x-apikey': VT_KEY }
+  });
+  setStep('vt', vtData ? 'done' : 'error');
+
+  // Step 4: AbuseIPDB
+  setStep('abuse', 'active');
+  const abuseData = await safeFetch(
+    `https://api.abuseipdb.com/api/v2/check?ipAddress=${encodeURIComponent(ip)}&maxAgeInDays=90&verbose`,
+    { headers: { 'Key': ABUSEIPDB_KEY, 'Accept': 'application/json' } }
+  );
+  setStep('abuse', abuseData?.data ? 'done' : 'error');
+
+  // Step 5: RDAP
+  setStep('rdap', 'active');
+  const rdapData = await safeFetch(`https://rdap.org/ip/${ip}`);
+  setStep('rdap', rdapData ? 'done' : 'error');
+
+  // Step 6: ipwho.is
+  setStep('ipwho', 'active');
+  const ipwhoData = await safeFetch(`https://ipwho.is/${ip}`);
+  setStep('ipwho', ipwhoData?.success ? 'done' : 'error');
+
+  hideProgress();
+  document.getElementById('searchBtn').disabled = false;
+
+  renderResults(ip, geoA, geoB, shodanHost, shodanInternetDB, vtData, abuseData?.data, rdapData, ipwhoData);
+
+  const cc = geoA?.country_code || geoB?.countryCode || '';
+  saveHistory(ip, flag(cc));
+}
+
+// ── Render ────────────────────────────────────────────────────
+function renderResults(ip, a, b, shodanFull, shodanIDB, vt, abuse, rdap, ipwho) {
+  const cc = a?.country_code || b?.countryCode || '';
+  const flagEmoji = flag(cc);
+  const country = a?.country_name || b?.country || '—';
+  const city = a?.city || b?.city || '—';
+  const region = a?.region || b?.regionName || '—';
+  const lat = a?.latitude || b?.lat || null;
+  const lon = a?.longitude || b?.lon || null;
+  const org = a?.org || b?.org || '—';
+  const asn = a?.asn || b?.as || '—';
+  const isp = b?.isp || a?.org || '—';
+  const tz = a?.timezone || b?.timezone || '—';
+  const hostname = a?.hostname || b?.reverse || '—';
+
+  const isProxy = b?.proxy === true;
+  const isHosting = b?.hosting === true;
+  const isMobile = b?.mobile === true;
+  const isVpnLikely = isProxy || isHosting || (org && /vpn|proxy|cloud|host|datacenter|server|digital.ocean|linode|vultr|aws|amazon|azure|google|hetzner|ovh|choopa|peg|cogent/i.test(org));
+
+  // Threat score
+  let ts = 0;
+  if (isProxy) ts += 30;
+  if (isHosting) ts += 20;
+  if (isVpnLikely) ts += 15;
+  if (abuse?.abuseConfidenceScore) ts += Math.min(abuse.abuseConfidenceScore * 0.4, 35);
+  ts = Math.min(Math.round(ts), 99);
+  const tc = ts >= 60 ? '#b83232' : ts >= 30 ? '#7a5c1a' : '#1a7a4a';
+
+  // Local time
+  let localTime = '—';
+  if (tz && tz !== '—') {
+    try {
+      localTime = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(new Date());
+    } catch {}
+  }
+
+  // Badges
+  const badges = [];
+  if (cc) badges.push(`<span class="badge badge-blue">${flagEmoji} ${cc}</span>`);
+  if (isVpnLikely) badges.push(`<span class="badge badge-yellow">⚠ VPN/Proxy</span>`);
+  else badges.push(`<span class="badge badge-green">✓ Residential</span>`);
+  if (isHosting) badges.push(`<span class="badge badge-red">Datacenter</span>`);
+  if (isMobile) badges.push(`<span class="badge badge-gray">📱 Mobile</span>`);
+  if (a?.version) badges.push(`<span class="badge badge-gray">${a.version}</span>`);
+
+  // Shodan ports
+  const ports = shodanFull?.ports || shodanIDB?.ports || [];
+  const cves = shodanFull?.vulns ? Object.keys(shodanFull.vulns) : (shodanIDB?.vulns || []);
+  const hostnames = shodanFull?.hostnames || shodanIDB?.hostnames || [];
+  const tags = shodanIDB?.tags || [];
+  const dangerPorts = [21,22,23,25,110,135,139,143,445,1433,3306,3389,5432,6379,27017];
+
+  const portsHtml = ports.length
+    ? `<div class="ports-wrap">${ports.map(p => `<span class="port-tag ${dangerPorts.includes(p) ? 'danger' : ''}">${p}</span>`).join('')}</div>`
+    : '<span style="color:var(--text-3);font-size:11px">No open ports found</span>';
+
+  const cvesHtml = cves.length
+    ? `<div class="cve-list">${cves.slice(0, 8).map(c => `<div class="cve-item"><span>${c}</span><a href="https://nvd.nist.gov/vuln/detail/${c}" target="_blank" style="color:inherit;font-size:10px;opacity:0.7">↗ NVD</a></div>`).join('')}${cves.length > 8 ? `<div style="font-size:11px;color:var(--text-3);padding:4px 0">+${cves.length - 8} more</div>` : ''}</div>`
+    : '<span style="color:var(--text-3);font-size:11px">No known CVEs</span>';
+
+  // VirusTotal
+  const vtStats = vt?.data?.attributes?.last_analysis_stats || {};
+  const vtMalicious = vtStats.malicious || 0;
+  const vtSuspicious = vtStats.suspicious || 0;
+  const vtHarmless = vtStats.harmless || 0;
+  const vtUndetected = vtStats.undetected || 0;
+  const vtTotal = vtMalicious + vtSuspicious + vtHarmless + vtUndetected;
+  const vtReputation = vt?.data?.attributes?.reputation ?? '—';
+  const vtCountry = vt?.data?.attributes?.country || '';
+  const vtOwner = vt?.data?.attributes?.as_owner || '';
+
+  const vtHtml = vtTotal > 0 ? `
+    <div class="vt-stats">
+      <div class="vt-stat">
+        <div class="vt-stat-num" style="color:var(--red)">${vtMalicious}</div>
+        <div class="vt-stat-label">Malicious</div>
+      </div>
+      <div class="vt-stat">
+        <div class="vt-stat-num" style="color:var(--yellow)">${vtSuspicious}</div>
+        <div class="vt-stat-label">Suspicious</div>
+      </div>
+      <div class="vt-stat">
+        <div class="vt-stat-num" style="color:var(--green)">${vtHarmless}</div>
+        <div class="vt-stat-label">Harmless</div>
+      </div>
+      <div class="vt-stat">
+        <div class="vt-stat-num" style="color:var(--text-3)">${vtUndetected}</div>
+        <div class="vt-stat-label">Undetected</div>
+      </div>
+    </div>
+    <div style="margin-top:10px">
+      <div class="info-row"><span class="info-key">Reputation score</span><span class="info-val" style="color:${vtReputation < 0 ? 'var(--red)' : 'var(--green)'}">${vtReputation}</span></div>
+      ${vtOwner ? `<div class="info-row"><span class="info-key">Owner</span><span class="info-val">${vtOwner}</span></div>` : ''}
+      <div class="info-row"><span class="info-key">Vendors checked</span><span class="info-val">${vtTotal}</span></div>
+    </div>
+  ` : '<span style="color:var(--text-3);font-size:11px">VirusTotal data unavailable</span>';
+
+  // AbuseIPDB
+  const abuseScore = abuse?.abuseConfidenceScore ?? null;
+  const abuseColor = abuseScore >= 50 ? '#b83232' : abuseScore >= 20 ? '#7a5c1a' : '#1a7a4a';
+  const abuseHtml = abuse ? `
+    <div class="abuse-score-wrap">
+      <div>
+        <div class="abuse-score-num" style="color:${abuseColor}">${abuseScore}%</div>
+        <div class="abuse-score-label">Confidence of abuse</div>
+      </div>
+      <div style="flex:1">
+        <div class="threat-bar-bg"><div class="threat-bar-fill" style="width:${abuseScore}%;background:${abuseColor}"></div></div>
+      </div>
+    </div>
+    <div style="margin-top:10px">
+      <div class="info-row"><span class="info-key">Total reports</span><span class="info-val">${v(abuse.totalReports)}</span></div>
+      <div class="info-row"><span class="info-key">Distinct reporters</span><span class="info-val">${v(abuse.numDistinctUsers)}</span></div>
+      <div class="info-row"><span class="info-key">Last reported</span><span class="info-val">${abuse.lastReportedAt ? new Date(abuse.lastReportedAt).toLocaleDateString() : '—'}</span></div>
+      <div class="info-row"><span class="info-key">ISP</span><span class="info-val">${v(abuse.isp)}</span></div>
+      <div class="info-row"><span class="info-key">Usage type</span><span class="info-val">${v(abuse.usageType)}</span></div>
+      <div class="info-row"><span class="info-key">Domain</span><span class="info-val">${v(abuse.domain)}</span></div>
+      <div class="info-row"><span class="info-key">Tor exit node</span><span class="info-val">${abuse.isTor ? '<span style="color:var(--red)">Yes</span>' : 'No'}</span></div>
+    </div>
+  ` : '<span style="color:var(--text-3);font-size:11px">AbuseIPDB data unavailable</span>';
+
+  // RDAP / WHOIS
+  let rdapHtml = '<span style="color:var(--text-3);font-size:11px">RDAP data unavailable</span>';
+  if (rdap) {
+    const rdapOrg = rdap.entities?.find(e => e.roles?.includes('registrant') || e.roles?.includes('administrative'))?.vcardArray?.[1];
+    const orgName = rdapOrg?.find(f => f[0] === 'fn')?.[3] || '—';
+    const startAddr = rdap.startAddress || '—';
+    const endAddr = rdap.endAddress || '—';
+    const rir = rdap.port43 || rdap.handle?.split('/')[0] || '—';
+    const registered = rdap.events?.find(e => e.eventAction === 'registration')?.eventDate;
+    const updated = rdap.events?.find(e => e.eventAction === 'last changed')?.eventDate;
+    const abuseContact = rdap.entities?.flatMap(e => e.vcardArray?.[1] || []).find(f => f[0] === 'email')?.[3] || '—';
+
+    rdapHtml = `
+      <div class="info-row"><span class="info-key">Handle</span><span class="info-val mono">${v(rdap.handle)}</span></div>
+      <div class="info-row"><span class="info-key">Organization</span><span class="info-val">${orgName}</span></div>
+      <div class="info-row"><span class="info-key">IP Range</span><span class="info-val mono">${startAddr} — ${endAddr}</span></div>
+      <div class="info-row"><span class="info-key">RIR</span><span class="info-val">${rir}</span></div>
+      <div class="info-row"><span class="info-key">Registered</span><span class="info-val">${registered ? new Date(registered).toLocaleDateString() : '—'}</span></div>
+      <div class="info-row"><span class="info-key">Last updated</span><span class="info-val">${updated ? new Date(updated).toLocaleDateString() : '—'}</span></div>
+      <div class="info-row"><span class="info-key">Abuse contact</span><span class="info-val">${abuseContact}</span></div>
+    `;
+  }
+
+  const mapUrl = lat && lon ? `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}&zoom=13` : null;
+
+  const allRaw = { geo_ipapi: a, geo_ipapi2: b, shodan_host: shodanFull, shodan_internetdb: shodanIDB, virustotal: vt?.data?.attributes, abuseipdb: abuse, rdap, ipwho };
+
+  document.getElementById('results').innerHTML = `
+    <div class="results">
+      <div class="ip-hero">
+        <div class="ip-hero-left">
+          <div class="ip-flag">${flagEmoji || '🌐'}</div>
+          <div>
+            <div class="ip-address">${ip}</div>
+            <div class="ip-location">${city !== '—' ? city + ', ' : ''}${region !== '—' ? region + ', ' : ''}${country}</div>
+          </div>
+        </div>
+        <div class="badge-row">${badges.join('')}</div>
+      </div>
+
+      <div class="sections-grid">
+
+        <!-- Geolocation -->
+        <div class="section-card">
+          <div class="section-title">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            Geolocation
+          </div>
+          <div class="info-row"><span class="info-key">Country</span><span class="info-val">${v(country)} ${flagEmoji}</span></div>
+          <div class="info-row"><span class="info-key">Region</span><span class="info-val">${v(region)}</span></div>
+          <div class="info-row"><span class="info-key">City</span><span class="info-val">${v(city)}</span></div>
+          <div class="info-row"><span class="info-key">Postal code</span><span class="info-val">${v(a?.postal || b?.zip)}</span></div>
+          <div class="info-row"><span class="info-key">Coordinates</span><span class="info-val mono">${lat ? lat + ', ' + lon : '—'}</span></div>
+          <div class="info-row"><span class="info-key">Continent</span><span class="info-val">${v(a?.continent_code || ipwho?.continent)}</span></div>
+          ${mapUrl ? `<a class="map-btn" href="${mapUrl}" target="_blank"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg> Open in Map</a>` : ''}
+        </div>
+
+        <!-- Network -->
+        <div class="section-card">
+          <div class="section-title">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+            Network
+          </div>
+          <div class="info-row"><span class="info-key">ISP</span><span class="info-val">${v(isp)}</span></div>
+          <div class="info-row"><span class="info-key">Organization</span><span class="info-val">${v(org)}</span></div>
+          <div class="info-row"><span class="info-key">ASN</span><span class="info-val mono">${v(asn)}</span></div>
+          <div class="info-row"><span class="info-key">AS Name</span><span class="info-val">${v(b?.asname || vtOwner)}</span></div>
+          <div class="info-row"><span class="info-key">Hostname</span><span class="info-val mono">${v(hostname)}</span></div>
+          <div class="info-row"><span class="info-key">Network CIDR</span><span class="info-val mono">${v(a?.network)}</span></div>
+          ${hostnames.length ? `<div class="info-row"><span class="info-key">Alt hostnames</span><span class="info-val" style="font-size:10px">${hostnames.slice(0,3).join('<br>')}</span></div>` : ''}
+        </div>
+
+        <!-- Shodan: Ports -->
+        <div class="section-card">
+          <div class="section-title">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            Open Ports
+            <span style="margin-left:auto;font-size:10px;color:var(--text-3);letter-spacing:0">${ports.length} found</span>
+          </div>
+          ${portsHtml}
+          ${tags.length ? `<div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap">${tags.map(t => `<span class="badge badge-gray">${t}</span>`).join('')}</div>` : ''}
+        </div>
+
+        <!-- Shodan: CVEs -->
+        <div class="section-card">
+          <div class="section-title">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            Vulnerabilities (CVEs)
+            <span style="margin-left:auto;font-size:10px;color:${cves.length ? 'var(--red)' : 'var(--text-3)'};letter-spacing:0">${cves.length} found</span>
+          </div>
+          ${cvesHtml}
+        </div>
+
+        <!-- VirusTotal -->
+        <div class="section-card">
+          <div class="section-title">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            VirusTotal
+          </div>
+          ${vtHtml}
+        </div>
+
+        <!-- AbuseIPDB -->
+        <div class="section-card">
+          <div class="section-title">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            AbuseIPDB
+          </div>
+          ${abuseHtml}
+        </div>
+
+        <!-- Threat Summary -->
+        <div class="section-card">
+          <div class="section-title">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            Threat Summary
+          </div>
+          <div class="info-row"><span class="info-key">Proxy / VPN</span><span class="info-val">${isProxy ? '<span style="color:var(--red)">Detected</span>' : '<span style="color:var(--green)">Clean</span>'}</span></div>
+          <div class="info-row"><span class="info-key">Hosting / DC</span><span class="info-val">${isHosting ? '<span style="color:var(--red)">Yes</span>' : '<span style="color:var(--green)">No</span>'}</span></div>
+          <div class="info-row"><span class="info-key">Mobile network</span><span class="info-val">${isMobile ? 'Yes' : 'No'}</span></div>
+          <div class="info-row"><span class="info-key">VT malicious</span><span class="info-val" style="color:${vtMalicious > 0 ? 'var(--red)' : 'var(--green)'}">${vtMalicious} / ${vtTotal}</span></div>
+          <div class="info-row"><span class="info-key">Abuse score</span><span class="info-val" style="color:${abuseColor}">${abuseScore !== null ? abuseScore + '%' : '—'}</span></div>
+          <div class="info-row"><span class="info-key">Open CVEs</span><span class="info-val" style="color:${cves.length > 0 ? 'var(--red)' : 'var(--green)'}">${cves.length}</span></div>
+          <div class="threat-meter" style="margin-top:12px">
+            <div class="threat-bar-bg"><div class="threat-bar-fill" style="width:${ts}%;background:${tc}"></div></div>
+            <div class="threat-label"><span>Overall risk score</span><span style="color:${tc};font-weight:500">${ts}/99</span></div>
+          </div>
+        </div>
+
+        <!-- Time & Locale -->
+        <div class="section-card">
+          <div class="section-title">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            Time & Locale
+          </div>
+          <div class="info-row"><span class="info-key">Timezone</span><span class="info-val">${v(tz)}</span></div>
+          <div class="info-row"><span class="info-key">Local time</span><span class="info-val mono">${localTime}</span></div>
+          <div class="info-row"><span class="info-key">UTC offset</span><span class="info-val mono">${v(a?.utc_offset)}</span></div>
+          <div class="info-row"><span class="info-key">Languages</span><span class="info-val">${v(a?.languages)}</span></div>
+          <div class="info-row"><span class="info-key">Currency</span><span class="info-val">${a?.currency_name ? a.currency_name + ' (' + a.currency + ')' : '—'}</span></div>
+          <div class="info-row"><span class="info-key">Calling code</span><span class="info-val">${v(a?.country_calling_code)}</span></div>
+        </div>
+
+        <!-- RDAP / WHOIS -->
+        <div class="section-card full">
+          <div class="section-title">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            WHOIS / RDAP Registration
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 20px">
+            ${rdapHtml}
+          </div>
+        </div>
+
+        <!-- Country Details -->
+        <div class="section-card full">
+          <div class="section-title">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            Country Details
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:0">
+            <div class="info-row"><span class="info-key">Country code</span><span class="info-val">${v(cc)}</span></div>
+            <div class="info-row"><span class="info-key">Capital</span><span class="info-val">${v(a?.country_capital)}</span></div>
+            <div class="info-row"><span class="info-key">TLD</span><span class="info-val mono">${v(a?.country_tld)}</span></div>
+            <div class="info-row"><span class="info-key">EU member</span><span class="info-val">${a?.in_eu === true ? 'Yes' : a?.in_eu === false ? 'No' : '—'}</span></div>
+            <div class="info-row"><span class="info-key">Area</span><span class="info-val">${a?.country_area ? Number(a.country_area).toLocaleString() + ' km²' : '—'}</span></div>
+            <div class="info-row"><span class="info-key">Population</span><span class="info-val">${a?.country_population ? Number(a.country_population).toLocaleString() : '—'}</span></div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="export-row">
+        <button class="btn btn-outline" onclick="exportJSON()">Export JSON</button>
+        <button class="btn btn-outline" onclick="copySummary(event)">Copy Summary</button>
+      </div>
+
+      <div class="section-card" style="margin-top:14px;padding:0">
+        <button class="raw-toggle-btn" onclick="toggleRaw(this)">
+          <span>Raw API Response</span><span>▼</span>
+        </button>
+        <pre class="raw-json" id="rawJson">${JSON.stringify(allRaw, null, 2)}</pre>
+      </div>
+
+    </div>
+  `;
+
+  window._lastRaw = allRaw;
+  window._lastIp = ip;
+}
+
+function toggleRaw(btn) {
+  const raw = document.getElementById('rawJson');
+  raw.classList.toggle('open');
+  btn.querySelector('span:last-child').textContent = raw.classList.contains('open') ? '▲' : '▼';
+}
+
+function exportJSON() {
+  if (!window._lastRaw) return;
+  const blob = new Blob([JSON.stringify(window._lastRaw, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `netscope-${window._lastIp}.json`;
+  a.click();
+}
+
+function copySummary(e) {
+  const rows = document.querySelectorAll('#results .info-row');
+  let text = `NetScope — ${window._lastIp}\n${'─'.repeat(40)}\n`;
+  rows.forEach(row => {
+    const k = row.querySelector('.info-key')?.textContent?.trim();
+    const vv = row.querySelector('.info-val')?.textContent?.trim();
+    if (k && vv) text += `${k.padEnd(22)} ${vv}\n`;
+  });
+  navigator.clipboard.writeText(text).then(() => {
+    e.target.textContent = 'Copied!';
+    setTimeout(() => e.target.textContent = 'Copy Summary', 1500);
+  });
+}
+</script>
+</body>
+</html>
